@@ -1,0 +1,22 @@
+(()=>{
+ const cfg=window.BM3DIFY_CONFIG||{},products=window.BM3DIFY_PRODUCTS||[],byId=id=>products.find(p=>p.id===id),money=n=>"₹"+Number(n).toLocaleString("en-IN");
+ let cart={},cat="All",query="",sort="featured";const $=id=>document.getElementById(id);
+ try{cart=JSON.parse(localStorage.getItem("bm3dify-bag")||"{}")||{}}catch(e){cart={}}
+ function save(){try{localStorage.setItem("bm3dify-bag",JSON.stringify(cart))}catch(e){}}
+ function filtered(){let list=products.filter(p=>(cat==="All"||p.category===cat)&&(`${p.name} ${p.category} ${p.desc}`.toLowerCase().includes(query)));if(sort==="low")list.sort((a,b)=>a.price-b.price);if(sort==="high")list.sort((a,b)=>b.price-a.price);if(sort==="az")list.sort((a,b)=>a.name.localeCompare(b.name));return list}
+ function render(){let list=filtered();$("grid").innerHTML=list.map(p=>`<article class="card"><div class="photo" aria-label="${p.name}">${p.emoji}</div><div class="info"><div class="cat">${p.category}</div><h3>${p.name}</h3><p>${p.desc}</p><div class="buy"><b>${money(p.price)}</b><button data-add="${p.id}">Add to bag +</button></div></div></article>`).join("");$("empty").hidden=!!list.length;$("filter").textContent=cat==="All"?"Explore all creations":cat}
+ function drawCart(){let entries=Object.entries(cart).filter(([id,q])=>byId(id)&&q>0),count=entries.reduce((s,[id,q])=>s+q,0),sum=entries.reduce((s,[id,q])=>s+byId(id).price*q,0);$("count").textContent=count;$("qty").textContent=`(${count})`;
+ $("subtotal").textContent=money(sum);$("items").innerHTML=entries.length?entries.map(([id,q])=>{let p=byId(id);return `<div class="line"><span>${p.emoji} ${p.name}<br><small>${money(p.price)} × ${q}</small><br><button data-qty="${id}" data-d="-1" aria-label="Decrease quantity">−</button>${q}<button data-qty="${id}" data-d="1" aria-label="Increase quantity">+</button></span><b>${money(p.price*q)}</b></div>`}).join(""):"<p>Your bag is waiting for something lovely.</p>"}
+ function wa(text){let n=(cfg.whatsappNumber||"").replace(/\D/g,"");return n.length>=10?`https://wa.me/${n}?text=${encodeURIComponent(text)}`:"#"}
+ function add(id){cart[id]=(cart[id]||0)+1;save();drawCart()}
+ $("grid").addEventListener("click",e=>{let b=e.target.closest("[data-add]");if(b)add(b.dataset.add)});
+ $("items").addEventListener("click",e=>{let b=e.target.closest("[data-qty]");if(!b)return;let id=b.dataset.qty;cart[id]=(cart[id]||0)+Number(b.dataset.d);if(cart[id]<=0)delete cart[id];save();drawCart()});
+ $("categories").addEventListener("click",e=>{let b=e.target.closest("[data-cat]");if(!b)return;cat=b.dataset.cat;document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("chosen",x===b));render();$("popular").scrollIntoView({behavior:"smooth"})});
+ $("search").addEventListener("input",e=>{query=e.target.value.toLowerCase().trim();render()});$("sort").addEventListener("change",e=>{sort=e.target.value;render()});
+ $("all").onclick=()=>{cat="All";query="";sort="featured";$("search").value="";$("sort").value="featured";document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("chosen",x.dataset.cat==="All"));render()};
+ function open(){ $("cart").classList.add("show");$("shade").classList.add("show");document.body.classList.add("no-scroll") }function close(){ $("cart").classList.remove("show");$("shade").classList.remove("show");document.body.classList.remove("no-scroll") }
+ $("openCart").onclick=open;$("close").onclick=close;$("shade").onclick=close;document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+ $("checkout").onclick=()=>{let entries=Object.entries(cart).filter(([id,q])=>byId(id)&&q>0);if(!entries.length){alert("Your bag is empty.");return}let lines=entries.map(([id,q])=>`${byId(id).name} × ${q} — ${money(byId(id).price*q)}`),total=entries.reduce((s,[id,q])=>s+byId(id).price*q,0),link=wa("Hello BM3Dify! I'd like to order:\n"+lines.join("\n")+"\nSubtotal: "+money(total)+"\nPlease confirm availability, shipping and payment.");if(link==="#")alert("Please add your WhatsApp number in config.js before launch.");else window.open(link,"_blank","noopener")};
+ $("menu").onclick=()=>$("nav").classList.toggle("open");$("nav").querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>$("nav").classList.remove("open")));
+ $("year").textContent=new Date().getFullYear();let enquiry=wa("Hello BM3Dify! I'd like to discuss a custom 3D printing idea.");$("quote").href=enquiry;$("wa").href=enquiry;$("mail").href="mailto:"+(cfg.email||"hello@bm3dify.com");$("insta").href=cfg.instagramUrl||"#";render();drawCart();
+})();
